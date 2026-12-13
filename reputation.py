@@ -1,18 +1,23 @@
+
 import os
 import base64
 import requests
-from pathlib import Path
+import streamlit as st
 from dotenv import load_dotenv
 
-env_path = Path(__file__).resolve().parent / ".env"
-load_dotenv(dotenv_path=env_path)
-
-VT_API_KEY = os.getenv("VT_API_KEY", "").strip()
+load_dotenv()
 
 
 def check_virustotal(url):
 
-    if not VT_API_KEY or VT_API_KEY == "paste_your_actual_api_key_here":
+    try:
+        api_key = st.secrets["VT_API_KEY"]
+    except (KeyError, FileNotFoundError):
+        api_key = os.getenv("VT_API_KEY", "")
+
+    api_key = api_key.strip()
+
+    if not api_key:
         return {"error": "VirusTotal API key not configured"}
 
     url_id = base64.urlsafe_b64encode(
@@ -22,7 +27,7 @@ def check_virustotal(url):
     endpoint = f"https://www.virustotal.com/api/v3/urls/{url_id}"
 
     headers = {
-        "x-apikey": VT_API_KEY
+        "x-apikey": api_key
     }
 
     try:
@@ -34,12 +39,6 @@ def check_virustotal(url):
 
         if response.status_code == 404:
             return {"status": "No existing report"}
-
-        if response.status_code == 401:
-            return {"error": "VirusTotal rejected the API key. Check your credentials."}
-
-        if response.status_code == 429:
-            return {"error": "VirusTotal API rate limit reached."}
 
         response.raise_for_status()
 
@@ -53,5 +52,5 @@ def check_virustotal(url):
             "undetected": stats.get("undetected", 0)
         }
 
-    except requests.RequestException as e:
-        return {"error": f"VirusTotal connection error: {str(e)}"}
+    except requests.RequestException as error:
+        return {"error": f"VirusTotal request failed: {error}"}
