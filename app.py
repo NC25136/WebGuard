@@ -1,4 +1,4 @@
-import streamlit as st  # type: ignore[import-not-found]
+import streamlit as st 
 
 from scanner import get_website_info
 from reputation import check_virustotal
@@ -19,7 +19,7 @@ st.write(
 
 url = st.text_input(
     "Enter website URL",
-    placeholder="https://example.com"
+    placeholder="https://ahmed.com"
 )
 
 if st.button("Analyze Website", type="primary"):
